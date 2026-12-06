@@ -18,10 +18,6 @@
 - VCN（仮想クラウドネットワーク）・サブネット・ルートテーブル・ネットワークセキュリティグループ
 - インスタンス（クラウドサーバー）
 
-### Proxmox VE
-
-- VM（DNS サーバー、Zabbix サーバー）
-
 ### Ansible インベントリ
 
 Ansible プロバイダーを用いて、Terraform で作成した VM のインベントリ（グループ・ホスト）を管理しています。
@@ -55,18 +51,6 @@ Terraform CLI を用いて行います。
     | ゾーン     | DNS                                             | 編集 |
 
 2. [GitHub Actions > Repository Secrets](https://github.com/clov3r-cc/infra/settings/secrets/actions) で、`TF_VAR_CLOUDFLARE_API_TOKEN` として設定してください。
-
-#### Proxmox VE
-
-以下の変数を Terraform Cloud の Variables として設定してください。
-
-|         変数名         |                          説明                           |
-| ---------------------- | ------------------------------------------------------- |
-| `pve_api_token_id`     | Proxmox VE API トークン ID                              |
-| `pve_api_token_secret` | Proxmox VE API トークンシークレット                     |
-| `pve_tls_insecure`     | TLS 検証を無効にするか（自己署名証明書の場合は `true`） |
-| `pve_user_password`    | Proxmox VE ユーザーのパスワード                         |
-| `vm_ssh_private_key`   | VM 接続用 SSH 秘密鍵（base64 エンコード済み）           |
 
 #### Oracle Cloud
 

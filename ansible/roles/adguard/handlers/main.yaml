@@ -1,5 +1,0 @@
----
-- name: Restart AdGuardHome
-  ansible.builtin.systemd_service:
-    name: AdGuardHome
-    state: restarted

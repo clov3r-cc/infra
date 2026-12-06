@@ -1,3 +1,0 @@
----
-- name: Configure AdGuard Home
-  ansible.builtin.import_tasks: adguard.yaml
