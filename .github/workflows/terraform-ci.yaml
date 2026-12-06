@@ -3,9 +3,13 @@ on:
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - .github/workflows/terraform-state-rm-pve.yaml
   pull_request_target:
     branches:
       - main
+    paths-ignore:
+      - .github/workflows/terraform-state-rm-pve.yaml
 permissions: {}
 jobs:
   find_envs:

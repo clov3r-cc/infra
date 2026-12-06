@@ -3,6 +3,8 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - .github/workflows/terraform-state-rm-pve.yaml
 permissions: {}
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

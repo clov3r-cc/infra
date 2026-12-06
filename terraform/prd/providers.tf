@@ -18,10 +18,6 @@ terraform {
       source  = "hashicorp/random"
       version = "3.9.1"
     }
-    proxmox = {
-      source  = "telmate/proxmox"
-      version = "3.0.2-rc10"
-    }
     oci = {
       source  = "oracle/oci"
       version = "9.15.0"
@@ -38,14 +34,6 @@ provider "cloudflare" {
 }
 
 provider "random" {
-}
-
-provider "proxmox" {
-  pm_api_url          = "https://${local.pve_hosts["prd-pve-01"].ip_address}:8006/api2/json"
-  pm_api_token_id     = var.pve_api_token_id
-  pm_api_token_secret = var.pve_api_token_secret
-  pm_tls_insecure     = var.pve_tls_insecure
-  pm_timeout          = 600
 }
 
 provider "oci" {
