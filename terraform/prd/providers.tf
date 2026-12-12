@@ -20,7 +20,7 @@ terraform {
     }
     oci = {
       source  = "oracle/oci"
-      version = "9.15.0"
+      version = "9.16.0"
     }
     ansible = {
       source  = "ansible/ansible"
