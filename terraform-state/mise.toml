@@ -1,0 +1,65 @@
+[env]
+SOPS_AGE_KEY_FILE = ".age/keys.txt"
+
+[tasks."worker:install"]
+description = "Install pinned Worker build dependencies"
+run = "npm ci --prefix worker"
+sources = ["worker/package.json", "worker/package-lock.json"]
+outputs = ["worker/node_modules/.package-lock.json"]
+
+[tasks."worker:build"]
+description = "Compile the Worker TypeScript to an ES module"
+depends = ["worker:install"]
+run = "npm --prefix worker run build"
+sources = ["worker/src/**/*.ts", "worker/test/**/*.ts", "worker/wrangler.jsonc", "worker/tsconfig.json", "worker/test/tsconfig.json", "worker/vitest.config.ts", "worker/package.json", "worker/package-lock.json"]
+outputs = ["worker/worker-configuration.d.ts", "worker/dist/state_backup_worker.mjs"]
+
+[tasks."worker:test"]
+description = "Build and test the Worker"
+depends = ["worker:install"]
+run = "npm --prefix worker test"
+
+[tasks."worker:lint-check"]
+description = "Check the Worker TypeScript and tests with ESLint"
+depends = ["worker:install"]
+run = "npm --prefix worker run lint:check"
+
+[tasks."worker:lint-fix"]
+description = "Apply ESLint fixes to the Worker TypeScript and tests"
+depends = ["worker:install"]
+run = "npm --prefix worker run lint:fix"
+
+[tasks."worker:format-check"]
+description = "Check Worker formatting"
+depends = ["worker:install"]
+run = "npm --prefix worker run format:check"
+
+[tasks."worker:format-fix"]
+description = "Apply Prettier formatting to the Worker source and configuration"
+depends = ["worker:install"]
+run = "npm --prefix worker run format:fix"
+
+[tasks."tf:init"]
+description = "Initialize the OpenTofu working directory"
+depends = ["worker:build"]
+run = "sops exec-env secrets.sops.yaml 'tofu init'"
+
+[tasks."tf:plan"]
+description = "Plan changes in the main OpenTofu configuration"
+depends = ["worker:build"]
+run = "sops exec-env secrets.sops.yaml 'tofu plan'"
+
+[tasks."tf:apply"]
+description = "Apply changes in the main OpenTofu configuration"
+depends = ["worker:build"]
+run = "sops exec-env secrets.sops.yaml 'tofu apply'"
+
+[tasks."tf:exec"]
+description = "Run an arbitrary OpenTofu subcommand"
+depends = ["worker:build"]
+usage = 'arg "<args>" var=#true help="OpenTofu subcommand and arguments"'
+run = 'sops exec-env secrets.sops.yaml "tofu ${usage_args?}"'
+
+[tools]
+node = "26.15.1"
+npm = "12.2.3"

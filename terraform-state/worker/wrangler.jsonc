@@ -1,0 +1,41 @@
+// Used by `wrangler types` only; OpenTofu manages the deployed Worker.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "clov3r-cc-terraform-state-backup",
+  "main": "src/state_backup_worker.ts",
+  "compatibility_date": "2026-12-22",
+  "r2_buckets": [
+    {
+      "binding": "SOURCE_BUCKET",
+      "bucket_name": "clov3r-cc--terraform-state",
+    },
+    {
+      "binding": "BACKUP_BUCKET",
+      "bucket_name": "clov3r-cc--terraform-state-backup",
+    },
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "BACKUP_STATUS",
+      // Type generation does not use the namespace ID; OpenTofu supplies the real ID.
+      "id": "00000000000000000000000000000000",
+    },
+  ],
+  "triggers": {
+    "crons": ["0 3 * * *"],
+  },
+  "workers_dev": true,
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true,
+      "persist": true,
+    },
+    "traces": {
+      "enabled": false,
+      "head_sampling_rate": 1,
+      "persist": true,
+    },
+  },
+}
