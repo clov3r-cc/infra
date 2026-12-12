@@ -1,0 +1,10 @@
+[tasks."doppler:run"]
+description = "Run a command with Doppler secrets"
+dir = "{{ cwd }}"
+run = "doppler run --no-exit-on-write-failure --project personal-secrets --config prd --"
+
+[task_templates."tofu:exec"]
+description = "Run an arbitrary OpenTofu subcommand"
+dir = "{{ cwd }}"
+usage = 'arg "<args>" var=#true help="OpenTofu subcommand and arguments"'
+run = 'mise run doppler:run {{ vars.sops_before }}{% for arg in usage.args %}{{ arg | quote }} {% endfor %}{{ vars.sops_after }}'

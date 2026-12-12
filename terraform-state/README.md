@@ -28,7 +28,7 @@ lock object は `use_lockfile = true` により、OpenTofu の実行中に作成
 - 初回は `mise run worker:install` で package-lock に固定した依存関係を導入する。`mise run worker:test` は Cloudflare Workers Vitest integration で、Worker runtime上のR2/KV bindingを使ってテストする。Lintとformatは `worker:lint-check` / `worker:lint-fix`、`worker:format-check` / `worker:format-fix` の対で実行できる。`tf:*` mise tasks はOpenTofuを実行する前にWorkerをbuildする。
 - source bucket を一覧取得し、key が `terraform.tfstate` で終わる object を全てバックアップする。`bootstrap/terraform.tfstate` は必須とし、他のstate keyは存在するものを対象にする。
 - スナップショットは `snapshots/<元のstate key>/<UTC timestamp>-<uuid>` に保存する。`.tflock` を含むstate以外のobjectは除外し、除外数は `/healthz` の `skipped_objects` に記録する。
-- `snapshots/` 以下の object は30日間ロックし、90日後に lifecycle rule で削除する。
+- `snapshots/` 以下の object は14日間ロックし、30日後に lifecycle rule で削除する。
 - Worker の実行状態は別の Workers KV namespace に保存し、Worker の `GET /healthz` endpoint から状態だけを返す。state 本文とエラー詳細は endpoint に含めない。
 - `/healthz` は `last_attempt_at`、`last_attempt_status`、`last_success_at`、コピー・スキップ・失敗 object 数を返す。timestamp は Unix epoch 秒。
 - バックアップ失敗は status に記録され、Worker invocation も失敗として扱われる。Zabbix HTTP agent は `last_attempt_status = "failed"`、`running` が1時間以上継続、または `last_success_at` が30時間以上古い場合を検知する想定。
@@ -40,28 +40,25 @@ lock object は `use_lockfile = true` により、OpenTofu の実行中に作成
 
 ## credentials
 
-`secrets.sops.yaml` に次の三つを保存し、SOPS と age で暗号化する。
+認証情報は用途ごとに分け、SOPS と age で暗号化して保存する。
 
-- `TF_VAR_cloudflare_api_token`: Cloudflare provider に渡す Terraform 変数。
-- `AWS_ACCESS_KEY_ID` と `AWS_SECRET_ACCESS_KEY`: R2 backend が読む環境変数。
+- ルートの `secrets.sops.yaml`: `AWS_ACCESS_KEY_ID` と `AWS_SECRET_ACCESS_KEY`。両方の R2 backend が使う。
+- `terraform-state/secrets.sops.yaml`: `TF_VAR_cloudflare_api_token`。このディレクトリの Cloudflare provider が使う。
 
-`.sops.yaml` には age の公開鍵だけを置き、credentials は `secrets.sops.yaml` に暗号化して保存する。age 秘密鍵は Doppler の `personal-secrets/prd` に `AGE_PRIVATE_KEY` として保存している。初回は `terraform-state/` で次のコマンドを実行し、ローカルの `.age/keys.txt` に取得する。.age は `.gitignore` で除外される。
-
-```sh
-install -d -m 700 .age
-(umask 077; doppler secrets get AGE_PRIVATE_KEY --project personal-secrets --config prd --plain > .age/keys.txt)
-chmod 600 .age/keys.txt
-```
-
-`mise.toml` は `SOPS_AGE_KEY_FILE` を設定する。設定内容を確認した後、一度 `mise trust mise.toml` を実行する。mise を shell に activate 済みなら、`terraform-state/` に入るとこの値が自動で反映される。以下の手動コマンドは activate 済みの shell を前提とする。未 activate の shell やスクリプトでは、コマンドの先頭に `mise exec --` を付ける。
+ルートの `.sops.yaml` には age の公開鍵だけを置く。age 秘密鍵は Doppler の `personal-secrets/prd` に `SOPS_AGE_KEY` として保存し、SOPS 実行時に Doppler 経由で渡す。
 
 ```sh
-sops secrets.sops.yaml
+# repository root: R2 backend credentials
+mise run doppler:run sops secrets.sops.yaml
+
+# terraform-state/: Cloudflare provider token
+cd terraform-state
+mise run doppler:run sops secrets.sops.yaml
 ```
 
-初期ファイルの値は空なので、初回の plan 前に三つの実値を入力して保存する。
+初期値は空なので、初回の plan 前に各ファイルへ計三つの実値を入力して保存する。
 
-OpenTofu の mise tasks は Worker を build してから、SOPS で復号した値をコマンドのプロセスだけに渡す。
+ルートの `mise.toml` に `doppler:run` と共通の `tf:exec` テンプレートを定義する。`tf:init/plan/apply` は各ディレクトリに置き、それぞれの `tf:exec` を呼ぶ。`terraform-state/` の `tf:exec` は Worker を build してから、ルートの R2 backend credentials とこのディレクトリの Cloudflare token を OpenTofu に渡す。`terraform/` の `tf:exec` はルートの R2 backend credentials だけを渡す。
 
 ```sh
 mise run tf:plan
@@ -84,7 +81,7 @@ mise run tf:exec state list
 4. **概要に進む** を選ぶ。
 5. **トークンを作成する** を選ぶ。
 6. 表示されたトークンをコピーする。トークンの値は作成時に一度だけ表示される。
-7. `sops secrets.sops.yaml` を実行し、`TF_VAR_cloudflare_api_token` にトークンを設定する。
+7. `mise run doppler:run sops secrets.sops.yaml` を実行し、`TF_VAR_cloudflare_api_token` にトークンを設定する。
 
 ### R2 バケットに state を格納・更新するために使用するトークン
 
@@ -94,7 +91,7 @@ mise run tf:exec state list
 4. TTL を **1年** にする。
 5. **Account API トークンを作成する** を選ぶ。
 6. アクセス キー ID と、シークレット アクセス キーをコピーする。シークレット アクセス キーは再表示できない。
-7. `sops secrets.sops.yaml` を実行し、値を `AWS_ACCESS_KEY_ID` と `AWS_SECRET_ACCESS_KEY` に設定する。
+7. repository root で `mise run doppler:run sops secrets.sops.yaml` を実行し、値を `AWS_ACCESS_KEY_ID` と `AWS_SECRET_ACCESS_KEY` に設定する。
 
 ## 初回作成
 
@@ -116,7 +113,7 @@ mise run tf:apply
 
 ```sh
 rm backend_override.tf
-sops secrets.sops.yaml
+mise run doppler:run sops secrets.sops.yaml
 
 mise run tf:exec init -migrate-state
 ```
