@@ -10,14 +10,15 @@ on:
           - "false"
           - "true"
         default: "false"
-permissions:
-  contents: read
+permissions: {}
 concurrency:
   group: terraform-state-rm-infra-prod
   cancel-in-progress: false
 jobs:
   state_rm:
     name: Remove PVE resources from state
+    permissions:
+      contents: read
     timeout-minutes: 10
     runs-on: ubuntu-26.04
     steps:
