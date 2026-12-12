@@ -53,6 +53,8 @@ jobs:
           persist-credentials: false
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
+          # HCP Terraformの調査・state確認が終わるまでCLI versionを固定する。詳細: https://github.com/clov3r-cc/infra/issues/480
+          terraform_version: 1.17.3
           cli_config_credentials_token: ${{ secrets.TERRAFORM_CLOUD_API_TOKEN }}
       - uses: shmokmt/actions-setup-tfcmt@04d5aa6dc61eaa69a4d00257224c9b97f4857819 # v2.1.1
       - name: Terraform Format

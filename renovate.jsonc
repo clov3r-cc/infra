@@ -1,0 +1,29 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "github>Lucky3028/renovate"
+  ],
+  // Temporary safeguards for the HCP Terraform incident tracked at https://github.com/clov3r-cc/infra/issues/480.
+  "packageRules": [
+    {
+      "matchPackageNames": [
+        "python"
+      ],
+      "enabled": false
+    },
+    {
+      // HCP Terraformの調査とstate完全性確認が終わるまで、provider更新は自動mergeしない。
+      "matchManagers": [
+        "terraform"
+      ],
+      "automerge": false
+    },
+    {
+      // 同じ理由でTerraform CLIの更新も自動mergeしない。
+      "matchPackageNames": [
+        "hashicorp/setup-terraform"
+      ],
+      "automerge": false
+    }
+  ]
+}
