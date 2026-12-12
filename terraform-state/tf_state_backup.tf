@@ -12,29 +12,29 @@ resource "cloudflare_r2_bucket" "state_backup" {
   }
 }
 
-// 30 日間、アップロードされた State ファイルをロックし、読み取り専用とする
+// 14 日間、アップロードされた State ファイルをロックし、読み取り専用とする
 resource "cloudflare_r2_bucket_lock" "state_backup" {
   account_id  = local.cloudflare_account_id
   bucket_name = cloudflare_r2_bucket.state_backup.name
 
   rules = [{
-    id      = "terraform-state-snapshots-30-days"
+    id      = "terraform-state-snapshots-14-days"
     enabled = true
     prefix  = "snapshots/"
     condition = {
       type            = "Age"
-      max_age_seconds = 30 * 24 * 60 * 60
+      max_age_seconds = 14 * 24 * 60 * 60
     }
   }]
 }
 
-// 90 日経過した State ファイルを自動削除する
+// 30 日経過した State ファイルを自動削除する
 resource "cloudflare_r2_bucket_lifecycle" "state_backup" {
   account_id  = local.cloudflare_account_id
   bucket_name = cloudflare_r2_bucket.state_backup.name
 
   rules = [{
-    id      = "delete-state-snapshots-after-90-days"
+    id      = "delete-state-snapshots-after-30-days"
     enabled = true
     conditions = {
       prefix = "snapshots/"
@@ -42,7 +42,7 @@ resource "cloudflare_r2_bucket_lifecycle" "state_backup" {
     delete_objects_transition = {
       condition = {
         type    = "Age"
-        max_age = 90 * 24 * 60 * 60
+        max_age = 30 * 24 * 60 * 60
       }
     }
   }]
