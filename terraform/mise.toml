@@ -1,0 +1,15 @@
+[tasks."tf:init"]
+description = "Initialize the OpenTofu working directory"
+run = "mise run tf:exec init"
+
+[tasks."tf:plan"]
+description = "Plan changes in the main OpenTofu configuration"
+run = "mise run tf:exec plan"
+
+[tasks."tf:apply"]
+description = "Apply changes in the main OpenTofu configuration"
+run = "mise run tf:exec apply"
+
+[tasks."tf:exec"]
+extends = "tofu:exec"
+vars = { sops_before = "sops exec-env ../secrets.sops.yaml 'tofu ", sops_after = "'" }
