@@ -4,25 +4,21 @@
   "type": "module",
   "scripts": {
     "generate-types": "WRANGLER_WRITE_LOGS=0 WRANGLER_HIDE_BANNER=true wrangler types",
-    "typecheck": "tsc --noEmit --project tsconfig.json && tsc --noEmit --project test/tsconfig.json",
+    "typecheck": "tsrs --noEmit --project tsconfig.json && tsrs --noEmit --project test/tsconfig.json",
     "build": "npm run generate-types && npm run typecheck && esbuild src/state_backup_worker.ts --bundle --format=esm --platform=browser --target=es2022 --outfile=dist/state_backup_worker.mjs",
     "test": "npm run generate-types && vitest run",
     "test:watch": "npm run generate-types && vitest",
-    "lint:check": "eslint .",
-    "lint:fix": "eslint . --fix",
-    "format:check": "prettier --check .",
-    "format:fix": "prettier --write ."
+    "lint:check": "oxlint .",
+    "lint:fix": "oxlint --fix .",
+    "format:check": "oxfmt --check .",
+    "format:fix": "oxfmt ."
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.13.2",
-    "@eslint/js": "10.0.1",
     "esbuild": "0.28.2",
-    "eslint": "10.17.0",
-    "eslint-config-prettier": "10.2.0",
-    "globals": "17.15.1",
-    "prettier": "3.10.3",
-    "typescript": "6.0.3",
-    "typescript-eslint": "8.77.0",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
+    "tsrs": "7.1.0",
     "vitest": "5.1.2",
     "wrangler": "4.176.2"
   },

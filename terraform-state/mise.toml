@@ -1,6 +1,3 @@
-[env]
-SOPS_AGE_KEY_FILE = ".age/keys.txt"
-
 [tasks."worker:install"]
 description = "Install pinned Worker build dependencies"
 run = "npm ci --prefix worker"
@@ -20,12 +17,12 @@ depends = ["worker:install"]
 run = "npm --prefix worker test"
 
 [tasks."worker:lint-check"]
-description = "Check the Worker TypeScript and tests with ESLint"
+description = "Check the Worker TypeScript and tests with Oxlint"
 depends = ["worker:install"]
 run = "npm --prefix worker run lint:check"
 
 [tasks."worker:lint-fix"]
-description = "Apply ESLint fixes to the Worker TypeScript and tests"
+description = "Apply Oxlint fixes to the Worker TypeScript and tests"
 depends = ["worker:install"]
 run = "npm --prefix worker run lint:fix"
 
@@ -35,30 +32,26 @@ depends = ["worker:install"]
 run = "npm --prefix worker run format:check"
 
 [tasks."worker:format-fix"]
-description = "Apply Prettier formatting to the Worker source and configuration"
+description = "Apply Oxfmt formatting to the Worker source and configuration"
 depends = ["worker:install"]
 run = "npm --prefix worker run format:fix"
 
 [tasks."tf:init"]
 description = "Initialize the OpenTofu working directory"
-depends = ["worker:build"]
-run = "sops exec-env secrets.sops.yaml 'tofu init'"
+run = "mise run tf:exec init"
 
 [tasks."tf:plan"]
 description = "Plan changes in the main OpenTofu configuration"
-depends = ["worker:build"]
-run = "sops exec-env secrets.sops.yaml 'tofu plan'"
+run = "mise run tf:exec plan"
 
 [tasks."tf:apply"]
 description = "Apply changes in the main OpenTofu configuration"
-depends = ["worker:build"]
-run = "sops exec-env secrets.sops.yaml 'tofu apply'"
+run = "mise run tf:exec apply"
 
 [tasks."tf:exec"]
-description = "Run an arbitrary OpenTofu subcommand"
 depends = ["worker:build"]
-usage = 'arg "<args>" var=#true help="OpenTofu subcommand and arguments"'
-run = 'sops exec-env secrets.sops.yaml "tofu ${usage_args?}"'
+extends = "tofu:exec"
+vars = { sops_before = "sops exec-env ../secrets.sops.yaml 'sops exec-env secrets.sops.yaml \"tofu ", sops_after = "\"'" }
 
 [tools]
 node = "26.15.1"

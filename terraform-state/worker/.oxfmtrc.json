@@ -1,0 +1,8 @@
+{
+  "printWidth": 120,
+  "semi": true,
+  "singleQuote": false,
+  "trailingComma": "all",
+  "sortPackageJson": false,
+  "ignorePatterns": ["dist/", "node_modules/", "worker-configuration.d.ts"]
+}
